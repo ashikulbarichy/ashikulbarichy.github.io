@@ -14,13 +14,28 @@ export const isSanityConfigured = Boolean(projectId)
  * unauthenticated, and a token here would buy nothing while creating a leak
  * risk. Freshness comes from tag-based revalidation (see lib/sanity/queries.ts
  * and app/api/revalidate/route.ts), not from bypassing the cache.
+ *
+ * `useCdn: false` is load-bearing, and the reason is a race that silently
+ * defeats the webhook:
+ *
+ *   1. You hit Publish in the Studio.
+ *   2. Sanity fires the webhook immediately; /api/revalidate drops the tag.
+ *   3. The next request regenerates the page and refetches.
+ *   4. apicdn.sanity.io has not finished purging, so it serves the OLD
+ *      document — which Next then caches again for a full window.
+ *
+ * The result is a publish that appears to do nothing, which is exactly the
+ * symptom being chased. The CDN also buys us nothing here: every query is
+ * already wrapped in `unstable_cache`, so Sanity is hit once per cache miss,
+ * not once per request. We are paying the staleness cost for a cache layer we
+ * do not use.
  */
 export const client: SanityClient | null = isSanityConfigured
   ? createClient({
       projectId,
       dataset,
       apiVersion,
-      useCdn: true,
+      useCdn: false,
       perspective: 'published',
     })
   : null
