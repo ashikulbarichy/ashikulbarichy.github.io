@@ -18,6 +18,7 @@ import {
   breadcrumbJsonLd,
   jsonLdScript,
 } from '@/lib/seo/jsonld'
+import { withLivePreview } from '@/lib/preview/framing'
 
 /**
  * ISR: re-render at most once every 60 seconds.
@@ -56,6 +57,7 @@ export default async function HomePage() {
     getFeaturedProjects(),
     getUiText(),
   ])
+  const featuredWithPreview = await withLivePreview(featured)
 
   // FAQPage JSON-LD deliberately lives on /faq, not here: the markup is only
   // legitimate on a page where the same Q&A is visible to a visitor.
@@ -76,7 +78,7 @@ export default async function HomePage() {
 
       <Hero landingData={landingData} menuData={menuData} ui={ui} />
       <About slides={aboutSlides} ui={ui} />
-      <FeaturedProjects projects={featured} ui={ui} />
+      <FeaturedProjects projects={featuredWithPreview} ui={ui} />
       <ContactMe landingData={landingData} menuData={menuData} ui={ui} />
     </>
   )

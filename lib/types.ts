@@ -74,6 +74,11 @@ export interface Project {
   githubUrl: string
   projectUrl: string
   isLive: boolean
+  /**
+   * True when `projectUrl` is an https URL whose response headers allow this
+   * site to iframe it. Computed on the server; omitted means "do not embed".
+   */
+  canEmbedLive?: boolean
   type: 'application' | 'website' | 'api' | 'tool' | 'case-study' | 'research'
   seo?: PageSeo | null
 }

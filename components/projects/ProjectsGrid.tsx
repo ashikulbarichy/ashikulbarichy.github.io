@@ -8,6 +8,7 @@ import type { Project } from '@/lib/types';
 import InteractiveCanvas from '../InteractiveCanvas';
 import GrainOverlay from '../ui/GrainOverlay';
 import NavMenu from '../ui/NavMenu';
+import ProjectLivePreview from './ProjectLivePreview';
 import { getCoverflowStyle } from '@/utils/coverflowStyle';
 import { gsap } from 'gsap';
 import type { MenuData, UiText } from '@/lib/types';
@@ -434,12 +435,15 @@ const ProjectsGrid = ({
                     className="w-full h-full rounded-sm overflow-hidden relative"
                     style={{ border: '1px solid rgba(255,255,255,0.075)' }}
                   >
-                    <img
-                      src={project.image}
-                      alt={project.title}
-                      className="w-full h-full object-cover pointer-events-none"
-                      draggable={false}
-                      style={{ transform: 'scale(1.04)' }}
+                    <ProjectLivePreview
+                      image={project.image}
+                      imageAlt={project.imageAlt}
+                      title={project.title}
+                      liveUrl={project.projectUrl}
+                      canEmbedLive={project.canEmbedLive}
+                      active={index === activeIndex}
+                      imageClassName="w-full h-full object-cover pointer-events-none"
+                      imageStyle={{ transform: 'scale(1.04)' }}
                     />
                     {/* Dark overlay */}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/5 to-transparent" />

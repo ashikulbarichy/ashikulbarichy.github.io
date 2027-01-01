@@ -377,6 +377,7 @@ function mapProject(d: Record<string, any>): Project {
     githubUrl: d.repoUrl || '',
     projectUrl: d.projectUrl || '',
     isLive: Boolean(d.isLive),
+    canEmbedLive: false,
     type: d.type || 'application',
     seo: d.seo
       ? {
