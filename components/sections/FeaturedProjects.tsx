@@ -166,9 +166,13 @@ const FeaturedProjects = ({ projects, ui }: FeaturedProjectsProps) => {
               >
                 <ProjectTiltCard
                   image={project.image}
+                  imageAlt={project.imageAlt}
                   title={project.title}
                   category={project.category}
                   date={project.date}
+                  projectUrl={project.projectUrl}
+                  canEmbedLive={project.canEmbedLive}
+                  previewActive={index === activeIndex}
                 />
               </div>
             ))}

@@ -16,6 +16,7 @@ import {
   breadcrumbJsonLd,
   jsonLdScript,
 } from '@/lib/seo/jsonld'
+import { withLivePreview } from '@/lib/preview/framing'
 
 /**
  * ISR: re-render at most once every 60 seconds.
@@ -68,6 +69,7 @@ export default async function ProjectsPage() {
     getMenuData(),
     getUiText(),
   ])
+  const projectsWithPreview = await withLivePreview(projects)
 
   const graph = [
     collectionPageJsonLd({
@@ -92,7 +94,7 @@ export default async function ProjectsPage() {
         />
       ))}
 
-      <ProjectsView projects={projects} categories={categories} menuData={menuData} ui={ui} />
+      <ProjectsView projects={projectsWithPreview} categories={categories} menuData={menuData} ui={ui} />
 
       {/*
         A plain server-rendered index of every project.

@@ -1,12 +1,17 @@
 'use client'
 
 import React, { useState, useRef } from 'react';
+import ProjectLivePreview from '@/components/projects/ProjectLivePreview';
 
 interface ProjectTiltCardProps {
   image: string;
+  imageAlt?: string;
   title: string;
   category: string;
   date: string;
+  projectUrl?: string;
+  canEmbedLive?: boolean;
+  previewActive?: boolean;
 }
 
 /**
@@ -17,9 +22,13 @@ interface ProjectTiltCardProps {
  */
 const ProjectTiltCard: React.FC<ProjectTiltCardProps> = ({
   image,
+  imageAlt,
   title,
   category,
   date,
+  projectUrl,
+  canEmbedLive = false,
+  previewActive = false,
 }) => {
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const cardRef = useRef<HTMLDivElement>(null);
@@ -46,10 +55,13 @@ const ProjectTiltCard: React.FC<ProjectTiltCardProps> = ({
     >
       {/* Image slot */}
       <div className="relative w-full aspect-[16/9] overflow-hidden bg-zinc-100 border border-zinc-200/50 mb-4 rounded-sm">
-        <img
-          src={image}
-          alt={title}
-          className="w-full h-full object-cover pointer-events-none"
+        <ProjectLivePreview
+          image={image}
+          imageAlt={imageAlt}
+          title={title}
+          liveUrl={projectUrl}
+          canEmbedLive={canEmbedLive}
+          active={previewActive}
         />
       </div>
 
