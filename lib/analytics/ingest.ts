@@ -35,6 +35,7 @@ function looksLikeJwt(value: string): boolean {
 
 export const ingestConfigError: string | null = (() => {
   if (!SUPABASE_URL) return 'NEXT_PUBLIC_SUPABASE_URL is not set'
+  if (!process.env.ANALYTICS_SALT) return 'ANALYTICS_SALT is not set'
   if (!SERVICE_KEY) return 'SUPABASE_SERVICE_ROLE_KEY is not set'
   if (!looksLikeJwt(SERVICE_KEY)) {
     return SERVICE_KEY.includes('your_') || SERVICE_KEY.length < 40

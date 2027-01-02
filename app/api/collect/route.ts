@@ -89,7 +89,7 @@ export async function POST(request: NextRequest) {
   }
 
   const path = typeof body.path === 'string' ? body.path.slice(0, 512) : '/'
-  if (isIgnoredPath(path)) return noContent()
+  if (!isSafeAnalyticsPath(path) || isIgnoredPath(path)) return noContent()
 
   const ua = request.headers.get('user-agent')
   const bot = classifyBot(ua)
@@ -191,6 +191,13 @@ export async function POST(request: NextRequest) {
     console.error('[analytics] collect failed:', err)
     return noContent()
   }
+}
+
+/** Collector paths must be same-origin URL paths, never a scheme or protocol-relative URL. */
+function isSafeAnalyticsPath(path: string): boolean {
+  if (!path.startsWith('/') || path.startsWith('//')) return false
+  if (path.includes('\\') || path.includes('\0') || path.includes('://')) return false
+  return true
 }
 
 /** Reject anything that is not a sane pixel dimension. */

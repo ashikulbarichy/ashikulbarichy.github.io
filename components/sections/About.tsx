@@ -6,6 +6,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import InteractiveCanvas from '../InteractiveCanvas';
 import GrainOverlay from '../ui/GrainOverlay';
 import type { AboutSlide, UiText } from '@/lib/types';
+import { safeImageSrc } from '@/lib/safe-url';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -205,7 +206,7 @@ const About = ({ slides: disciplines, ui }: AboutProps) => {
                     style={idx === 2 || card.tag.toLowerCase().includes('reevolt') || card.title.toLowerCase().includes('reevolt') ? { filter: 'brightness(0) invert(1)' } : undefined}
                   >
                     <img 
-                      src={card.logoUrl} 
+                      src={safeImageSrc(card.logoUrl)} 
                       alt={`${card.title} logo`} 
                       className="max-w-full max-h-full object-contain"
                     />

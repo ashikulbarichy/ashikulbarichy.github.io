@@ -12,6 +12,7 @@ import {
 } from '@/lib/sanity/queries'
 import { withPageSeo } from '@/lib/seo/metadata'
 import { projectJsonLd, breadcrumbJsonLd, jsonLdScript } from '@/lib/seo/jsonld'
+import { safeHttpUrl, safeImageSrc } from '@/lib/safe-url'
 
 interface Params {
   params: { slug: string }
@@ -110,7 +111,7 @@ const portableComponents: PortableTextComponents = {
     ),
     link: ({ children, value }) => (
       <a
-        href={value?.href}
+        href={safeHttpUrl(value?.href) ?? '#'}
         target="_blank"
         rel="noopener noreferrer"
         className="text-zinc-200 underline decoration-zinc-700 underline-offset-2 hover:decoration-white"
@@ -183,11 +184,11 @@ export default async function ProjectPage({ params }: Params) {
               </p>
             )}
 
-            {(project.projectUrl || project.githubUrl) && (
+            {(safeHttpUrl(project.projectUrl) || safeHttpUrl(project.githubUrl)) && (
               <div className="mt-8 flex flex-wrap items-center gap-5">
-                {project.projectUrl && (
+                {safeHttpUrl(project.projectUrl) && (
                   <a
-                    href={project.projectUrl}
+                    href={safeHttpUrl(project.projectUrl)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="group inline-flex items-center gap-1.5 border-b border-zinc-700 pb-0.5 font-mono text-[10px] uppercase tracking-widest text-zinc-300 transition-colors hover:border-white hover:text-white"
@@ -196,9 +197,9 @@ export default async function ProjectPage({ params }: Params) {
                     <ExternalLink className="h-3 w-3 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </a>
                 )}
-                {project.githubUrl && (
+                {safeHttpUrl(project.githubUrl) && (
                   <a
-                    href={project.githubUrl}
+                    href={safeHttpUrl(project.githubUrl)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="group inline-flex items-center gap-1.5 border-b border-zinc-800 pb-0.5 font-mono text-[10px] uppercase tracking-widest text-zinc-500 transition-colors hover:border-white hover:text-white"
@@ -214,7 +215,7 @@ export default async function ProjectPage({ params }: Params) {
           {project.image && (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
-              src={project.image}
+              src={safeImageSrc(project.image)}
               alt={project.imageAlt || `${project.title} screenshot`}
               className="mb-14 w-full rounded-sm border border-zinc-900"
               loading="lazy"

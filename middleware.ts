@@ -61,7 +61,9 @@ async function guardSam(request: NextRequest): Promise<NextResponse> {
       const url = request.nextUrl.clone()
       url.pathname = SAM_LOGIN_PATH
       url.searchParams.set('error', 'not_configured')
-      return NextResponse.redirect(url)
+      const redirect = NextResponse.redirect(url)
+      redirect.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive')
+      return redirect
     }
     return response
   }
@@ -94,14 +96,18 @@ async function guardSam(request: NextRequest): Promise<NextResponse> {
     const url = request.nextUrl.clone()
     url.pathname = SAM_LOGIN_PATH
     url.searchParams.set('next', pathname)
-    return NextResponse.redirect(url)
+    const redirect = NextResponse.redirect(url)
+    redirect.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive')
+    return redirect
   }
 
   if (user && pathname === SAM_LOGIN_PATH) {
     const url = request.nextUrl.clone()
     url.pathname = '/sam'
     url.search = ''
-    return NextResponse.redirect(url)
+    const redirect = NextResponse.redirect(url)
+    redirect.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive')
+    return redirect
   }
 
   return response

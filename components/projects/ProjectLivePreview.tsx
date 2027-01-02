@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { isSafePreviewSrc, normalizeHttpsUrl } from '@/lib/preview/url'
+import { safeImageSrc } from '@/lib/safe-url'
 
 const DESKTOP_WIDTH = 1280
 const DESKTOP_HEIGHT = 720
@@ -36,7 +38,8 @@ export default function ProjectLivePreview({
 }: ProjectLivePreviewProps) {
   const slotRef = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(0.35)
-  const showLive = Boolean(active && canEmbedLive && liveUrl)
+  const previewSrc = liveUrl ? normalizeHttpsUrl(liveUrl) : null
+  const showLive = Boolean(active && canEmbedLive && previewSrc && isSafePreviewSrc(previewSrc))
 
   useEffect(() => {
     const slot = slotRef.current
@@ -58,7 +61,7 @@ export default function ProjectLivePreview({
       {image ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={image}
+          src={safeImageSrc(image)}
           alt={imageAlt || title}
           className={imageClassName}
           draggable={false}
@@ -68,13 +71,13 @@ export default function ProjectLivePreview({
 
       {showLive ? (
         <iframe
-          src={liveUrl}
+          src={previewSrc ?? undefined}
           title={`${title} live preview`}
           aria-hidden
           tabIndex={-1}
           loading="lazy"
-          referrerPolicy="no-referrer-when-downgrade"
-          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+          referrerPolicy="no-referrer"
+          sandbox="allow-scripts allow-same-origin"
           className="pointer-events-none absolute left-0 top-0 border-0"
           style={{
             width: DESKTOP_WIDTH,

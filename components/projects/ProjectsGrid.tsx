@@ -12,6 +12,7 @@ import ProjectLivePreview from './ProjectLivePreview';
 import { getCoverflowStyle } from '@/utils/coverflowStyle';
 import { gsap } from 'gsap';
 import type { MenuData, UiText } from '@/lib/types';
+import { safeHttpUrl } from '@/lib/safe-url';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Constants
@@ -566,9 +567,9 @@ const ProjectsGrid = ({
                   <span>{ui.projects.caseStudyLabel}</span>
                   <ArrowUpRight className="h-3 w-3 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform duration-300" />
                 </Link>
-                {current.githubUrl && (
+                {safeHttpUrl(current.githubUrl) && (
                   <a
-                    href={current.githubUrl}
+                    href={safeHttpUrl(current.githubUrl)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-zinc-500 hover:text-white transition-colors border-b border-zinc-800 hover:border-white pb-0.5 font-mono group"
@@ -577,9 +578,9 @@ const ProjectsGrid = ({
                     <Github className="h-3 w-3 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform duration-300" />
                   </a>
                 )}
-                {current.projectUrl && (
+                {safeHttpUrl(current.projectUrl) && (
                   <a
-                    href={current.projectUrl}
+                    href={safeHttpUrl(current.projectUrl)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-zinc-500 hover:text-white transition-colors border-b border-zinc-800 hover:border-white pb-0.5 font-mono group"

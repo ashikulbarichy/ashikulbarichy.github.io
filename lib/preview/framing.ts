@@ -1,9 +1,17 @@
+import dns from 'node:dns'
 import { lookup } from 'node:dns/promises'
+import https from 'node:https'
 import { isIP } from 'node:net'
 import { unstable_cache } from 'next/cache'
 import { TAGS } from '@/lib/sanity/queries'
-import { SITE_URL } from '@/lib/seo/site'
 import type { Project } from '@/lib/types'
+import {
+  embedderOrigins,
+  isOwnOrigin,
+  normalizeHttpsUrl,
+} from '@/lib/preview/url'
+
+export { normalizeHttpsUrl } from '@/lib/preview/url'
 
 const FETCH_TIMEOUT_MS = 5000
 const MAX_REDIRECTS = 5
@@ -41,18 +49,6 @@ const checkFramingCached = unstable_cache(
   { tags: [TAGS.all, TAGS.project], revalidate: 30 }
 )
 
-export function normalizeHttpsUrl(value: string): string | null {
-  try {
-    const url = new URL(value.trim())
-    if (url.protocol !== 'https:') return null
-    if (url.username || url.password) return null
-    if (!url.hostname) return null
-    return url.toString()
-  } catch {
-    return null
-  }
-}
-
 async function probeFraming(startUrl: string): Promise<boolean> {
   try {
     let current = startUrl
@@ -60,21 +56,11 @@ async function probeFraming(startUrl: string): Promise<boolean> {
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       const parsed = new URL(current)
       if (parsed.protocol !== 'https:') return false
+      if (parsed.port && parsed.port !== '443') return false
+      if (isOwnOrigin(parsed)) return false
       if (await isBlockedHost(parsed.hostname)) return false
 
-      const response = await fetch(current, {
-        method: 'GET',
-        redirect: 'manual',
-        cache: 'no-store',
-        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-        headers: {
-          Accept: 'text/html,application/xhtml+xml',
-          'User-Agent': USER_AGENT,
-        },
-      })
-
-      // Drain or cancel the body so the connection can close.
-      void response.body?.cancel()
+      const response = await fetchPinned(current)
 
       if (isRedirect(response.status)) {
         const location = response.headers.get('location')
@@ -83,7 +69,7 @@ async function probeFraming(startUrl: string): Promise<boolean> {
         continue
       }
 
-      if (!response.ok) return false
+      if (response.status < 200 || response.status >= 300) return false
       return allowsEmbedding(response.headers, embedderOrigins())
     }
 
@@ -94,27 +80,84 @@ async function probeFraming(startUrl: string): Promise<boolean> {
   }
 }
 
-function isRedirect(status: number): boolean {
-  return status === 301 || status === 302 || status === 303 || status === 307 || status === 308
+/**
+ * Fetch with DNS pinned at connect time.
+ *
+ * A lookup-then-fetch sequence can be rebound to a private address between
+ * the check and the TCP connection. The custom lookup rejects any resolved
+ * address that is not a public unicast IP, including on redirect hops.
+ */
+function fetchPinned(url: string): Promise<{ status: number; headers: Headers }> {
+  return new Promise((resolve, reject) => {
+    const parsed = new URL(url)
+    const req = https.request(
+      {
+        protocol: 'https:',
+        hostname: parsed.hostname,
+        port: 443,
+        path: `${parsed.pathname}${parsed.search}`,
+        method: 'GET',
+        headers: {
+          Accept: 'text/html,application/xhtml+xml',
+          'User-Agent': USER_AGENT,
+        },
+        timeout: FETCH_TIMEOUT_MS,
+        servername: parsed.hostname,
+        lookup: pinnedLookup,
+      },
+      (res) => {
+        res.resume()
+        const headers = new Headers()
+        for (const [key, value] of Object.entries(res.headers)) {
+          if (typeof value === 'string') headers.set(key, value)
+          else if (Array.isArray(value)) headers.set(key, value.join(', '))
+        }
+        resolve({ status: res.statusCode ?? 0, headers })
+      }
+    )
+
+    req.on('error', reject)
+    req.on('timeout', () => {
+      req.destroy()
+      reject(new Error('framing check timed out'))
+    })
+    req.end()
+  })
 }
 
-function embedderOrigins(): string[] {
-  const origins = new Set<string>()
-  try {
-    origins.add(new URL(SITE_URL).origin)
-  } catch {
-    origins.add('https://www.ashikulbari.com')
-  }
+function pinnedLookup(
+  hostname: string,
+  options: dns.LookupOptions,
+  callback: (
+    err: NodeJS.ErrnoException | null,
+    address: string | dns.LookupAddress[],
+    family?: number
+  ) => void
+) {
+  dns.lookup(hostname, { all: true, verbatim: true }, (err, addresses) => {
+    if (err) {
+      callback(err, '', 4)
+      return
+    }
 
-  if (process.env.NODE_ENV !== 'production') {
-    origins.add('http://localhost:3000')
-    origins.add('http://127.0.0.1:3000')
-  }
+    const records = addresses ?? []
+    if (records.length === 0 || records.some((record) => isPrivateIp(record.address))) {
+      const blocked = Object.assign(new Error('blocked host'), { code: 'ENOTFOUND' })
+      callback(blocked, '', 4)
+      return
+    }
 
-  const vercelHost = process.env.VERCEL_URL?.replace(/^https?:\/\//, '')
-  if (vercelHost) origins.add(`https://${vercelHost}`)
+    if (options.all) {
+      callback(null, records)
+      return
+    }
 
-  return [...origins]
+    callback(null, records[0].address, records[0].family)
+  })
+}
+
+function isRedirect(status: number): boolean {
+  return status === 301 || status === 302 || status === 303 || status === 307 || status === 308
 }
 
 export function allowsEmbedding(headers: Headers, ancestors: string[]): boolean {
@@ -191,12 +234,13 @@ async function isBlockedHost(hostname: string): Promise<boolean> {
     host.endsWith('.localhost') ||
     host.endsWith('.local') ||
     host.endsWith('.internal') ||
-    host === '0.0.0.0'
+    host === '0.0.0.0' ||
+    host === 'metadata.google.internal'
   ) {
     return true
   }
 
-  if (isIP(host)) return isPrivateIp(host)
+  if (isIP(host)) return true
 
   try {
     const records = await lookup(host, { all: true })
@@ -212,10 +256,22 @@ function isPrivateIp(address: string): boolean {
 
   if (ip === '::1' || ip === '::') return true
   if (ip.startsWith('fc') || ip.startsWith('fd') || ip.startsWith('fe80:')) return true
+  if (ip.startsWith('ff')) return true
 
-  const mapped = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/)
-  const v4 = mapped ? mapped[1] : ip
-  if (!/^\d+\.\d+\.\d+\.\d+$/.test(v4)) return false
+  const mappedDotted = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/)
+  const mappedHex = ip.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/)
+  let v4 = mappedDotted ? mappedDotted[1] : ip
+  if (mappedHex) {
+    const hi = parseInt(mappedHex[1], 16)
+    const lo = parseInt(mappedHex[2], 16)
+    v4 = `${(hi >> 8) & 255}.${hi & 255}.${(lo >> 8) & 255}.${lo & 255}`
+  }
+  if (!/^\d+\.\d+\.\d+\.\d+$/.test(v4)) {
+    if (!ip.includes(':')) return true
+    if (ip.startsWith('2001:db8:')) return true
+    // Allow global unicast (2000::/3) and nothing else.
+    return !(ip.startsWith('2') || ip.startsWith('3'))
+  }
 
   const [a, b] = v4.split('.').map(Number)
   if (a === 0 || a === 10 || a === 127) return true
@@ -223,5 +279,8 @@ function isPrivateIp(address: string): boolean {
   if (a === 172 && b >= 16 && b <= 31) return true
   if (a === 192 && b === 168) return true
   if (a === 100 && b >= 64 && b <= 127) return true
+  if (a === 192 && b === 0) return true
+  if (a === 198 && (b === 18 || b === 19)) return true
+  if (a >= 224) return true
   return false
 }
