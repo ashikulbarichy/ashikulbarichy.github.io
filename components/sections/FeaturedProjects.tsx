@@ -9,6 +9,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import InteractiveCanvas from '../InteractiveCanvas';
 import GrainOverlay from '../ui/GrainOverlay';
 import ProjectTiltCard from './ProjectTiltCard';
+import { safeHttpUrl } from '@/lib/safe-url';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -228,7 +229,7 @@ const FeaturedProjects = ({ projects, ui }: FeaturedProjectsProps) => {
                 {/* Links */}
                 <div className="h-[40px] flex gap-4 sm:gap-6 items-center justify-end w-full">
                   <a
-                    href={project.githubUrl}
+                    href={safeHttpUrl(project.githubUrl) ?? '#'}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs uppercase tracking-widest text-zinc-400 hover:text-white transition-colors border-b border-zinc-800 hover:border-white pb-0.5 font-mono group"
@@ -236,9 +237,9 @@ const FeaturedProjects = ({ projects, ui }: FeaturedProjectsProps) => {
                     <span>{ui.featured.githubLabel}</span>
                     <Github className="h-3 w-3 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform duration-300" />
                   </a>
-                  {project.projectUrl && (
+                  {safeHttpUrl(project.projectUrl) && (
                     <a
-                      href={project.projectUrl}
+                      href={safeHttpUrl(project.projectUrl)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs uppercase tracking-widest text-zinc-400 hover:text-white transition-colors border-b border-zinc-800 hover:border-white pb-0.5 font-mono group"

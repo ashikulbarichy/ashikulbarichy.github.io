@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
-import { SAM_ALLOWED_EMAIL } from '@/lib/supabase/config'
+import { getAdminSession } from '@/lib/supabase/admin-guard'
 
 /**
  * Live viewers, polled by the dashboard every few seconds.
@@ -13,17 +12,15 @@ import { SAM_ALLOWED_EMAIL } from '@/lib/supabase/config'
  * matcher does not cover it.
  */
 export async function GET() {
-  const supabase = createClient()
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) return NextResponse.json({ error: 'unauthorised' }, { status: 401 })
-
-  if (SAM_ALLOWED_EMAIL && (user.email ?? '').toLowerCase() !== SAM_ALLOWED_EMAIL) {
-    return NextResponse.json({ error: 'forbidden' }, { status: 403 })
+  const session = await getAdminSession()
+  if (!session.ok || !session.supabase) {
+    return NextResponse.json(
+      { error: session.status === 401 ? 'unauthorised' : 'forbidden' },
+      { status: session.status }
+    )
   }
+
+  const { supabase } = session
 
   const { data, error } = await supabase.rpc('sam_live_viewers', { window_seconds: 30 })
 

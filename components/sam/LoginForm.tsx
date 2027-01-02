@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/browser'
+import { safeSamNextPath } from '@/lib/safe-url'
 
 /**
  * Login for /sam.
@@ -46,8 +47,7 @@ export default function LoginForm() {
       return
     }
 
-    const next = searchParams.get('next')
-    router.replace(next && next.startsWith('/sam') ? next : '/sam')
+    router.replace(safeSamNextPath(searchParams.get('next')))
     router.refresh()
   }
 

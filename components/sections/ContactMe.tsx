@@ -7,6 +7,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import InteractiveCanvas from '../InteractiveCanvas';
 import GrainOverlay from '../ui/GrainOverlay';
 import type { LandingPageData, MenuData, UiText } from '@/lib/types';
+import { safeHttpUrl, safeMailto } from '@/lib/safe-url';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -68,7 +69,7 @@ const ContactMe = ({ landingData, menuData, ui }: ContactMeProps) => {
             {ui.contact.emailLabel}
           </span>
           <a
-            href={`mailto:${menuData.email}`}
+            href={safeMailto(menuData.email) ?? '#'}
             className="group inline-flex items-center gap-3 text-xl sm:text-3xl md:text-4xl lg:text-[2.75rem] xl:text-[3.25rem] font-garamond font-medium tracking-tight text-white hover:text-zinc-350 transition-colors duration-300 leading-none break-all"
           >
             <span>{menuData.email}</span>
@@ -88,7 +89,7 @@ const ContactMe = ({ landingData, menuData, ui }: ContactMeProps) => {
             {menuData.socialLinks?.map((social) => (
               <a
                 key={social.platform}
-                href={social.url}
+                href={safeHttpUrl(social.url) ?? '#'}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-[10px] sm:text-xs font-mono uppercase tracking-widest text-zinc-400 hover:text-white border-b border-zinc-800 hover:border-white pb-0.5 transition-all"

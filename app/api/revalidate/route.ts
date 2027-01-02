@@ -85,12 +85,7 @@ export async function POST(req: NextRequest) {
   })
 }
 
-/** Convenience probe: confirms the route is deployed and the secret is set. */
+/** GET is unused. Do not advertise whether the webhook secret is configured. */
 export async function GET() {
-  return NextResponse.json({
-    ok: true,
-    configured: Boolean(process.env.SANITY_REVALIDATE_SECRET),
-    message:
-      'POST a signed Sanity webhook here. GET only reports whether the secret is configured.',
-  })
+  return NextResponse.json({ ok: true }, { status: 405 })
 }

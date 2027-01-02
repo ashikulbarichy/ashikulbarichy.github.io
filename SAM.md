@@ -102,7 +102,14 @@ where pubname = 'supabase_realtime' order by tablename;
 
 Realtime respects RLS, so the admins-only policies apply to the stream too — an anon key subscribing receives nothing.
 
-### 8. Verify the lockdown
+### 8. Revoke PUBLIC execute on privileged functions
+
+Run `supabase/migrations/0004_revoke_public_execute.sql`. Postgres grants
+`EXECUTE` on new functions to `PUBLIC` by default, so the revokes in
+`0002_harden.sql` were not enough on their own: the public anon key could still
+call `sam_bump_session` and `sam_rollup_and_prune`.
+
+### 9. Verify the lockdown
 
 ```sql
 set role anon;

@@ -7,6 +7,7 @@ import { gsap } from 'gsap';
 import type { LandingPageData, MenuData, UiText } from '@/lib/types';
 import SecurityLogsBackground from './SecurityLogsBackground';
 import NavMenu from '../ui/NavMenu';
+import { safeHttpUrl, safeImageSrc } from '@/lib/safe-url';
 
 /**
  * Hero.
@@ -189,7 +190,7 @@ const Hero = ({ landingData, menuData, ui }: HeroProps) => {
 
   const downloadCV = () => {
     const link = document.createElement('a');
-    link.href   = landingData.cvUrl || 'https://www.dropbox.com/scl/fi/mi6xs19gw2xd7axkzsrxn/ashikul-bari-cv.pdf?rlkey=0l4xas6blt87hsbujvwl1ggkg&st=mc03tqr4&dl=1';
+    link.href   = safeHttpUrl(landingData.cvUrl) || 'https://www.dropbox.com/scl/fi/mi6xs19gw2xd7axkzsrxn/ashikul-bari-cv.pdf?rlkey=0l4xas6blt87hsbujvwl1ggkg&st=mc03tqr4&dl=1';
     link.target = '_blank';
     link.rel    = 'noopener noreferrer';
     link.click();
@@ -249,7 +250,7 @@ const Hero = ({ landingData, menuData, ui }: HeroProps) => {
           >
             <div className="relative w-full aspect-[4/5] overflow-hidden bg-zinc-100 border border-zinc-200/60 mb-4 rounded-sm">
               <img
-                src={landingData.profilePicUrl}
+                src={safeImageSrc(landingData.profilePicUrl)}
                 alt={`${landingData.heroName} Portrait`}
                 className="w-full h-full object-cover"
               />

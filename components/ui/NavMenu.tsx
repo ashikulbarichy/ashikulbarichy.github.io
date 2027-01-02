@@ -4,6 +4,7 @@ import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { gsap } from 'gsap';
 import type { MenuData } from '@/lib/types';
+import { safeMailto, safeNavHref, safeHttpUrl } from '@/lib/safe-url';
 
 interface NavMenuProps {
   /** Controls whether the full-screen overlay is visible. */
@@ -123,7 +124,7 @@ const NavMenu: React.FC<NavMenuProps> = ({ isOpen, onClose, menuData, onNavClick
               className="nav-menu-link-wrapper border-b border-zinc-900/50 pb-2 overflow-hidden w-full text-right"
             >
               <a
-                href={item.href}
+                href={safeNavHref(item.href) ?? '#'}
                 onClick={(e) => onNavClick(e, item.href)}
                 className="nav-menu-link flex items-baseline justify-end gap-6 md:gap-10 font-garamond text-4xl sm:text-6xl md:text-[5.5rem] lg:text-[7.5rem] xl:text-[10rem] font-extralight tracking-tighter text-zinc-100 hover:!text-white transition-all duration-300 opacity-0 w-full group-hover/nav:opacity-30 hover:!opacity-100 group-hover/nav:text-zinc-600 pr-2 md:pr-4 pb-4 sm:pb-6"
               >
@@ -137,7 +138,7 @@ const NavMenu: React.FC<NavMenuProps> = ({ isOpen, onClose, menuData, onNavClick
       {/* Footer row */}
       <div className="flex flex-col sm:flex-row justify-between items-center w-full gap-4 text-xs font-mono text-zinc-500 border-t border-zinc-900 pt-6 relative z-10">
         <div className="nav-menu-footer-item opacity-0">
-          <a href={`mailto:${menuData.email}`} className="hover:text-white transition-colors">
+          <a href={safeMailto(menuData.email) ?? '#'} className="hover:text-white transition-colors">
             {menuData.email}
           </a>
         </div>
@@ -145,7 +146,7 @@ const NavMenu: React.FC<NavMenuProps> = ({ isOpen, onClose, menuData, onNavClick
           {menuData.socialLinks.map((link, idx) => (
             <a
               key={link.platform + idx}
-              href={link.url}
+              href={safeHttpUrl(link.url) ?? '#'}
               target="_blank"
               rel="noopener noreferrer"
               className="hover:text-white transition-colors"
